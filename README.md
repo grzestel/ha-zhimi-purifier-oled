@@ -2,11 +2,13 @@
 
 Integracja oraz gotowa karta Lovelace (`custom:zhimi-purifier-oled-card`) dla Home Assistant (Marketplace / HACS).
 
+![Animowany podgląd karty Zhimi Purifier OLED](https://raw.githubusercontent.com/grzestel/ha-zhimi-purifier-oled/main/assets/animated-card.gif)
+
 ## Funkcje
 - **Gotowa karta Lovelace (`Zhimi Purifier OLED Card`)** widoczna od razu na liście kart przy dodawaniu na pulpit (bez potrzeby instalowania `button-card` ani wklejania YAML-a).
-- **Skalowanie karty (`card_scale`)** — suwak w edytorze karty (`0.4` – `1.6`), proporcjonalnie skalujący oczyszczacz, przyciski oraz powiększenie po kliknięciu.
+- **Wygodny edytor wizualny (UI)** z wyborem encji oczyszczacza, blokady przycisków (`lock_entity`), dźwięku (`sound_entity`), skryptów jasności i trybu (`brightness_script`, `mode_script`), progów PM2.5 (`pm25_warn`, `pm25_danger`) oraz płynnym suwakiem **Card scale** (`0.4` – `1.6`).
 - **Pierścień jakości powietrza (PM2.5)** wokół tarczy OLED z efektem poświaty (`glow`) i konfigurowalnymi progami (`pm25_warn`, `pm25_danger`).
-- **Powiększenie po kliknięciu** z aktywnymi przyciskami jasności, trybu/biegu, blokady rodzicielskiej, dźwięku i zasilania.
+- **Powiększenie po kliknięciu (`zoom`)** z aktywnymi przyciskami jasności, trybu/biegu, blokady rodzicielskiej, dźwięku i zasilania.
 - **Animacja przepływu powietrza** zależna od trybu i prędkości wentylatora.
 
 ## Instalacja (Marketplace / HACS)
