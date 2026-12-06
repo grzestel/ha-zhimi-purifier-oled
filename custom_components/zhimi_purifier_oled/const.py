@@ -1,6 +1,7 @@
 """Constants for Zhimi Purifier OLED Ring."""
 
 DOMAIN = "zhimi_purifier_oled"
+FRONTEND_SCRIPT_URL = "/zhimi_purifier_oled/zhimi-purifier-oled-card.js"
 
 CONF_FAN_ENTITY = "fan_entity"
 CONF_PM25_ENTITY = "pm25_entity"

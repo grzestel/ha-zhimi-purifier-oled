@@ -1,13 +1,15 @@
 # Zhimi Purifier OLED Ring
 
-Integracja pomocnicza dla Home Assistant (Marketplace / HACS) obliczająca kolor oraz stan pierścienia jakości powietrza dla karty OLED oczyszczacza Zhimi / Xiaomi wraz z konfigurowalnymi progami PM2.5.
+Integracja oraz gotowa karta Lovelace (`custom:zhimi-purifier-oled-card`) dla Home Assistant (Marketplace / HACS).
 
 ## Funkcje
-- Wybór encji oczyszczacza (`fan`), czujnika PM2.5 oraz opcjonalnych encji temperatury, wilgotności, podświetlenia, blokady i dźwięku.
-- Konfigurowalne progi ostrzegawcze i alarmowe PM2.5 (`pm25_warn`, `pm25_danger`) w kreatorze oraz opcjach integracji.
-- Encja `sensor` udostępniająca kolor pierścienia (`ring_color`), wartość PM2.5 oraz skonfigurowane progi.
+- **Gotowa karta Lovelace (`Zhimi Purifier OLED Card`)** widoczna od razu na liście kart przy dodawaniu na pulpit (bez potrzeby instalowania `button-card` ani wklejania YAML-a).
+- **Pierścień jakości powietrza (PM2.5)** wokół tarczy OLED z efektem poświaty (`glow`) i konfigurowalnymi progami (`pm25_warn`, `pm25_danger`).
+- **Powiększenie po kliknięciu** z aktywnymi przyciskami jasności, trybu/biegu, blokady rodzicielskiej, dźwięku i zasilania.
+- **Animacja przepływu powietrza** zależna od trybu i prędkości wentylatora.
 
 ## Instalacja (Marketplace / HACS)
-1. Dodaj repozytorium `https://github.com/grzestel/ha-zhimi-purifier-oled` jako własne repozytorium w **Ustawienia → Marketplace** (lub HACS) z kategorią **Integration**.
-2. Zainstaluj **Zhimi Purifier OLED Ring** i uruchom ponownie Home Assistant.
-3. Przejdź do **Ustawienia → Urządzenia oraz usługi → Dodaj integrację** i wyszukaj **Zhimi Purifier OLED Ring**.
+1. Dodaj repozytorium `https://github.com/grzestel/ha-zhimi-purifier-oled` w **Ustawienia → Marketplace** (lub HACS) jako **Integration**.
+2. Pobierz **Zhimi Purifier OLED Ring** i uruchom ponownie Home Assistant.
+3. Dodaj integrację w **Ustawienia → Urządzenia oraz usługi → Dodaj integrację** → **Zhimi Purifier OLED Ring** (tam ustawisz encje oraz progi PM2.5).
+4. Na pulpicie kliknij **Dodaj kartę** i wybierz **Niestandardowe: Zhimi Purifier OLED Card** z listy kart.
