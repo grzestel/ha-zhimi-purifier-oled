@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zhimi Purifier OLED Ring",
+        "description": "Select purifier entities and PM2.5 thresholds for the ring color.",
+        "data": {
+          "fan_entity": "Purifier entity (fan)",
+          "pm25_entity": "PM2.5 sensor",
+          "temp_entity": "Temperature sensor (optional)",
+          "hum_entity": "Humidity sensor (optional)",
+          "light_entity": "Display light entity (optional)",
+          "lock_entity": "Child lock switch (optional)",
+          "sound_entity": "Sound / alarm switch (optional)",
+          "pm25_warn": "Warning PM2.5 threshold (amber)",
+          "pm25_danger": "Danger PM2.5 threshold (red)"
+        }
+      }
+    },
+    "error": {
+      "invalid_thresholds": "Warning PM2.5 threshold must be lower than danger threshold."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Thresholds and entities",
+        "data": {
+          "fan_entity": "Purifier entity (fan)",
+          "pm25_entity": "PM2.5 sensor",
+          "temp_entity": "Temperature sensor (optional)",
+          "hum_entity": "Humidity sensor (optional)",
+          "light_entity": "Display light entity (optional)",
+          "lock_entity": "Child lock switch (optional)",
+          "sound_entity": "Sound / alarm switch (optional)",
+          "pm25_warn": "Warning PM2.5 threshold (amber)",
+          "pm25_danger": "Danger PM2.5 threshold (red)"
+        }
+      }
+    },
+    "error": {
+      "invalid_thresholds": "Warning PM2.5 threshold must be lower than danger threshold."
+    }
+  }
+}

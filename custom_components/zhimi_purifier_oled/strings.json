@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zhimi Purifier OLED Ring",
+        "description": "Wybierz encje oczyszczacza oraz progi PM2.5 dla koloru pierścienia.",
+        "data": {
+          "fan_entity": "Encja oczyszczacza (fan)",
+          "pm25_entity": "Czujnik PM2.5",
+          "temp_entity": "Czujnik temperatury (opcjonalnie)",
+          "hum_entity": "Czujnik wilgotności (opcjonalnie)",
+          "light_entity": "Oświetlenie / jasność ekranu (opcjonalnie)",
+          "lock_entity": "Blokada przycisków (opcjonalnie)",
+          "sound_entity": "Dźwięk / alarm (opcjonalnie)",
+          "pm25_warn": "Próg ostrzegawczy PM2.5 (kolor pomarańczowy)",
+          "pm25_danger": "Próg wysoki PM2.5 (kolor czerwony)"
+        }
+      }
+    },
+    "error": {
+      "invalid_thresholds": "Próg ostrzegawczy PM2.5 musi być mniejszy niż próg wysoki."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Ustawienia progów i encji",
+        "data": {
+          "fan_entity": "Encja oczyszczacza (fan)",
+          "pm25_entity": "Czujnik PM2.5",
+          "temp_entity": "Czujnik temperatury (opcjonalnie)",
+          "hum_entity": "Czujnik wilgotności (opcjonalnie)",
+          "light_entity": "Oświetlenie / jasność ekranu (opcjonalnie)",
+          "lock_entity": "Blokada przycisków (opcjonalnie)",
+          "sound_entity": "Dźwięk / alarm (opcjonalnie)",
+          "pm25_warn": "Próg ostrzegawczy PM2.5 (kolor pomarańczowy)",
+          "pm25_danger": "Próg wysoki PM2.5 (kolor czerwony)"
+        }
+      }
+    },
+    "error": {
+      "invalid_thresholds": "Próg ostrzegawczy PM2.5 musi być mniejszy niż próg wysoki."
+    }
+  }
+}
