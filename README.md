@@ -1,15 +1,15 @@
 # Zhimi Purifier OLED Ring
 
-Integracja oraz gotowa karta Lovelace (`custom:zhimi-purifier-oled-card`) dla Home Assistant (Marketplace / HACS).
+Uniwersalna integracja oraz gotowa karta Lovelace (`custom:zhimi-purifier-oled-card`) dla oczyszczaczy powietrza Xiaomi / Zhimi w Home Assistant (Marketplace / HACS) — **bez konieczności tworzenia własnych skryptów ani pomocników**.
 
 ![Animowany podgląd karty Zhimi Purifier OLED](https://raw.githubusercontent.com/grzestel/ha-zhimi-purifier-oled/main/assets/animated-card.gif)
 
 ## Funkcje
-- **Gotowa karta Lovelace (`Zhimi Purifier OLED Card`)** widoczna od razu na liście kart przy dodawaniu na pulpit (bez potrzeby instalowania `button-card` ani wklejania YAML-a).
-- **Wygodny edytor wizualny (UI)** z wyborem encji oczyszczacza, blokady przycisków (`lock_entity`), dźwięku (`sound_entity`), skryptów jasności i trybu (`brightness_script`, `mode_script`), progów PM2.5 (`pm25_warn`, `pm25_danger`) oraz płynnym suwakiem **Card scale** (`0.4` – `1.6`).
-- **Pierścień jakości powietrza (PM2.5)** wokół tarczy OLED z efektem poświaty (`glow`) i konfigurowalnymi progami (`pm25_warn`, `pm25_danger`).
-- **Powiększenie po kliknięciu (`zoom`)** z aktywnymi przyciskami jasności, trybu/biegu, blokady rodzicielskiej, dźwięku i zasilania.
-- **Animacja przepływu powietrza** zależna od trybu i prędkości wentylatora.
+- **100% Plug & Play (zero własnych skryptów):** wszystkie przyciski na powiększonej tarczy (zasilanie, jasność ekranu, tryb i biegi 1–3, blokada rodzicielska, dźwięk) działają bezpośrednio na standardowych encjach oczyszczacza (`fan`, `light`, `switch`).
+- **Gotowa karta Lovelace (`Zhimi Purifier OLED Card`)** widoczna od razu na liście kart przy dodawaniu na pulpit, z automatycznym wykrywaniem encji oczyszczacza.
+- **Wygodny edytor wizualny (UI)** z wyborem encji, progów PM2.5 (`pm25_warn`, `pm25_danger`) oraz płynnym suwakiem **Card scale** (`0.4` – `1.6`).
+- **Pierścień jakości powietrza (PM2.5)** wokół tarczy OLED z efektem poświaty (`glow`) i konfigurowalnymi progami.
+- **Animacja przepływu powietrza** zależna od aktywnego trybu i biegu wentylatora.
 
 ## Instalacja (Marketplace / HACS)
 1. Dodaj repozytorium `https://github.com/grzestel/ha-zhimi-purifier-oled` w **Ustawienia → Marketplace** (lub HACS) jako **Integration**.

@@ -8,19 +8,33 @@ class ZhimiPurifierOledCard extends HTMLElement {
       (id) => id.startsWith("fan.") && id.includes("purifier")
     );
     const pm25Entity = Object.keys(states).find(
-      (id) => id.startsWith("sensor.") && id.includes("pm2_5")
+      (id) => id.startsWith("sensor.") && (id.includes("pm2_5") || id.includes("pm25"))
     );
+    const tempEntity = Object.keys(states).find(
+      (id) => id.startsWith("sensor.") && id.includes("purifier") && id.includes("temperature")
+    );
+    const humEntity = Object.keys(states).find(
+      (id) => id.startsWith("sensor.") && id.includes("purifier") && id.includes("humidity")
+    );
+    const lightEntity = Object.keys(states).find(
+      (id) => id.startsWith("light.") && (id.includes("purifier") || id.includes("indicator_light"))
+    );
+    const lockEntity = Object.keys(states).find(
+      (id) => id.startsWith("switch.") && (id.includes("locked") || id.includes("child_lock"))
+    );
+    const soundEntity = Object.keys(states).find(
+      (id) => id.startsWith("switch.") && (id.includes("alarm") || id.includes("buzzer") || id.includes("sound"))
+    );
+
     return {
       ring_sensor: ringSensor || "",
-      entity: fanEntity || "fan.zhimi_de_317585351_mb3_s_2_air_purifier",
-      pm25_entity: pm25Entity || "sensor.zhimi_de_317585351_mb3_pm2_5_density_p_3_6",
-      temp_entity: "sensor.zhimi_de_317585351_mb3_temperature_p_3_8",
-      hum_entity: "sensor.zhimi_de_317585351_mb3_relative_humidity_p_3_7",
-      light_entity: "light.zhimi_de_317585351_mb3_s_6_indicator_light",
-      lock_entity: "switch.zhimi_de_317585351_mb3_physical_controls_locked_p_7_1",
-      sound_entity: "switch.zhimi_de_317585351_mb3_alarm_p_5_1",
-      brightness_script: "script.xiaomi_3h_jasnosc_ekranu",
-      mode_script: "script.xiaomi_3h_nastepny_tryb_i_bieg",
+      entity: fanEntity || "",
+      pm25_entity: pm25Entity || "",
+      temp_entity: tempEntity || "",
+      hum_entity: humEntity || "",
+      light_entity: lightEntity || "",
+      lock_entity: lockEntity || "",
+      sound_entity: soundEntity || "",
       pm25_warn: 75,
       pm25_danger: 150,
       card_scale: 1
@@ -38,8 +52,6 @@ class ZhimiPurifierOledCard extends HTMLElement {
         { name: "light_entity", selector: { entity: { domain: "light" } } },
         { name: "lock_entity", selector: { entity: { domain: "switch" } } },
         { name: "sound_entity", selector: { entity: { domain: "switch" } } },
-        { name: "brightness_script", selector: { entity: { domain: "script" } } },
-        { name: "mode_script", selector: { entity: { domain: "script" } } },
         { name: "pm25_warn", selector: { number: { min: 1, max: 999, mode: "box" } } },
         { name: "pm25_danger", selector: { number: { min: 2, max: 1500, mode: "box" } } },
         { name: "card_scale", selector: { number: { min: 0.4, max: 1.6, step: 0.05, mode: "slider" } } }
@@ -56,8 +68,6 @@ class ZhimiPurifierOledCard extends HTMLElement {
 
   setConfig(config) {
     this._config = {
-      brightness_script: "script.xiaomi_3h_jasnosc_ekranu",
-      mode_script: "script.xiaomi_3h_nastepny_tryb_i_bieg",
       pm25_warn: 75,
       pm25_danger: 150,
       card_scale: 1,
@@ -125,6 +135,88 @@ class ZhimiPurifierOledCard extends HTMLElement {
       }
     }
     return cfg;
+  }
+
+  _cycleBrightness(cfg) {
+    if (!this._hass || !cfg.light_entity) return;
+    const lightObj = this._hass.states[cfg.light_entity];
+    if (!lightObj) return;
+
+    const effects = lightObj.attributes?.effect_list;
+    const currentEff = (lightObj.attributes?.effect || "").toLowerCase();
+    if (Array.isArray(effects) && effects.length > 0) {
+      const idx = effects.findIndex((item) => String(item).toLowerCase() === currentEff);
+      const nextEff = effects[(idx + 1) % effects.length];
+      this._callService("light", "turn_on", {
+        entity_id: cfg.light_entity,
+        effect: nextEff
+      });
+      return;
+    }
+
+    if (lightObj.state === "off") {
+      this._callService("light", "turn_on", {
+        entity_id: cfg.light_entity,
+        brightness_pct: 100
+      });
+    } else {
+      const pct = Math.round(((lightObj.attributes?.brightness ?? 255) / 255) * 100);
+      if (pct > 60) {
+        this._callService("light", "turn_on", {
+          entity_id: cfg.light_entity,
+          brightness_pct: 40
+        });
+      } else {
+        this._callService("light", "turn_off", {
+          entity_id: cfg.light_entity
+        });
+      }
+    }
+  }
+
+  _cycleMode(cfg) {
+    if (!this._hass || !cfg.entity) return;
+    const fanObj = this._hass.states[cfg.entity];
+    if (!fanObj) return;
+
+    const presets = Array.isArray(fanObj.attributes?.preset_modes)
+      ? fanObj.attributes.preset_modes
+      : [];
+    const currentPreset = (fanObj.attributes?.preset_mode || "").toLowerCase();
+    const pct = Number(fanObj.attributes?.percentage ?? 33);
+    const level = pct > 80 ? 3 : pct > 45 ? 2 : 1;
+
+    // For Xiaomi / Zhimi purifiers with "Mode" (manual speed levels 1 -> 2 -> 3)
+    if (currentPreset === "mode" && level < 3) {
+      const nextPct = level === 1 ? 66 : 100;
+      this._callService("fan", "set_percentage", {
+        entity_id: cfg.entity,
+        percentage: nextPct
+      });
+      return;
+    }
+
+    if (presets.length > 0) {
+      const idx = presets.findIndex((item) => String(item).toLowerCase() === currentPreset);
+      const nextPreset = presets[(idx + 1) % presets.length];
+      this._callService("fan", "set_preset_mode", {
+        entity_id: cfg.entity,
+        preset_mode: nextPreset
+      });
+      if (String(nextPreset).toLowerCase() === "mode") {
+        this._callService("fan", "set_percentage", {
+          entity_id: cfg.entity,
+          percentage: 33
+        });
+      }
+      return;
+    }
+
+    const nextPct = pct > 80 ? 33 : pct > 45 ? 100 : 66;
+    this._callService("fan", "set_percentage", {
+      entity_id: cfg.entity,
+      percentage: nextPct
+    });
   }
 
   _callService(domain, service, data) {
@@ -390,19 +482,13 @@ class ZhimiPurifierOledCard extends HTMLElement {
     this.shadowRoot.getElementById("btn_brightness").addEventListener("click", (e) => {
       e.stopPropagation();
       const cfg = this._resolvedConfig();
-      if (cfg.brightness_script) {
-        const [dom, srv] = cfg.brightness_script.split(".");
-        this._callService(dom, srv, {});
-      }
+      this._cycleBrightness(cfg);
     });
 
     this.shadowRoot.getElementById("btn_mode").addEventListener("click", (e) => {
       e.stopPropagation();
       const cfg = this._resolvedConfig();
-      if (cfg.mode_script) {
-        const [dom, srv] = cfg.mode_script.split(".");
-        this._callService(dom, srv, {});
-      }
+      this._cycleMode(cfg);
     });
 
     this.shadowRoot.getElementById("btn_lock").addEventListener("click", (e) => {
@@ -591,6 +677,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "zhimi-purifier-oled-card",
   name: "Zhimi Purifier OLED Card",
-  description: "Karta oczyszczacza Zhimi / Xiaomi z tarczą OLED, pierścieniem PM2.5, skalowaniem i animacją przepływu powietrza.",
+  description: "Uniwersalna karta oczyszczacza Zhimi / Xiaomi z tarczą OLED, pierścieniem PM2.5, skalowaniem i animacją przepływu powietrza.",
   preview: true
 });
