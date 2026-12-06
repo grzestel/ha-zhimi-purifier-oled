@@ -22,7 +22,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
       brightness_script: "script.xiaomi_3h_jasnosc_ekranu",
       mode_script: "script.xiaomi_3h_nastepny_tryb_i_bieg",
       pm25_warn: 75,
-      pm25_danger: 150
+      pm25_danger: 150,
+      card_scale: 1
     };
   }
 
@@ -40,7 +41,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         { name: "brightness_script", selector: { entity: { domain: "script" } } },
         { name: "mode_script", selector: { entity: { domain: "script" } } },
         { name: "pm25_warn", selector: { number: { min: 1, max: 999, mode: "box" } } },
-        { name: "pm25_danger", selector: { number: { min: 2, max: 1500, mode: "box" } } }
+        { name: "pm25_danger", selector: { number: { min: 2, max: 1500, mode: "box" } } },
+        { name: "card_scale", selector: { number: { min: 0.4, max: 1.6, step: 0.05, mode: "slider" } } }
       ]
     };
   }
@@ -58,9 +60,11 @@ class ZhimiPurifierOledCard extends HTMLElement {
       mode_script: "script.xiaomi_3h_nastepny_tryb_i_bieg",
       pm25_warn: 75,
       pm25_danger: 150,
+      card_scale: 1,
       ...config
     };
     this._renderShell();
+    this._applyScale();
     if (this._hass) {
       this._update();
     }
@@ -70,12 +74,25 @@ class ZhimiPurifierOledCard extends HTMLElement {
     this._hass = hass;
     if (!this._initialized) {
       this._renderShell();
+      this._applyScale();
     }
     this._update();
   }
 
   getCardSize() {
-    return 6;
+    const scale = Number(this._config?.card_scale ?? 1);
+    return Math.max(2, Math.round(6 * scale));
+  }
+
+  _applyScale() {
+    if (!this.shadowRoot) return;
+    const rawScale = Number(this._config?.card_scale ?? 1);
+    const scale = !isNaN(rawScale) && rawScale > 0 ? Math.min(2, Math.max(0.3, rawScale)) : 1;
+    this.style.setProperty("--card-scale", String(scale));
+    const wrapper = this.shadowRoot.querySelector(".wrapper");
+    if (wrapper) {
+      wrapper.style.width = `${Math.round(scale * 10000) / 100}%`;
+    }
   }
 
   _resolvedConfig() {
@@ -124,7 +141,7 @@ class ZhimiPurifierOledCard extends HTMLElement {
         :host {
           display: block;
           background: none;
-          padding: 14px 12px 0 12px;
+          padding: calc(14px * var(--card-scale, 1)) calc(12px * var(--card-scale, 1)) 0 calc(12px * var(--card-scale, 1));
           box-sizing: border-box;
           border-radius: 22px;
           overflow: hidden;
@@ -184,8 +201,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #btn_brightness {
           left: 36.67%;
           top: 24.58%;
-          width: 32px;
-          height: 32px;
+          width: calc(32px * var(--card-scale, 1));
+          height: calc(32px * var(--card-scale, 1));
           z-index: 6;
           background: transparent;
           border: none;
@@ -193,8 +210,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #btn_mode {
           left: 63.33%;
           top: 24.58%;
-          width: 32px;
-          height: 32px;
+          width: calc(32px * var(--card-scale, 1));
+          height: calc(32px * var(--card-scale, 1));
           z-index: 6;
           background: transparent;
           border: none;
@@ -207,8 +224,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #btn_lock {
           left: 45.2%;
           top: 18.4%;
-          width: 24px;
-          height: 24px;
+          width: calc(24px * var(--card-scale, 1));
+          height: calc(24px * var(--card-scale, 1));
           z-index: 6;
           background: rgba(30, 35, 40, 0.95);
           border: 1px solid rgba(255, 255, 255, 0.45);
@@ -217,8 +234,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #btn_sound {
           left: 54.8%;
           top: 18.4%;
-          width: 24px;
-          height: 24px;
+          width: calc(24px * var(--card-scale, 1));
+          height: calc(24px * var(--card-scale, 1));
           z-index: 6;
           background: rgba(30, 35, 40, 0.95);
           border: 1px solid rgba(255, 255, 255, 0.45);
@@ -227,8 +244,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #btn_power {
           left: 51.2%;
           top: 33.4%;
-          width: 28px;
-          height: 28px;
+          width: calc(28px * var(--card-scale, 1));
+          height: calc(28px * var(--card-scale, 1));
           z-index: 7;
           background: rgba(30, 35, 40, 0.95);
           border: 1px solid rgba(255, 255, 255, 0.45);
@@ -245,17 +262,17 @@ class ZhimiPurifierOledCard extends HTMLElement {
           left: 50%;
           top: 40.5%;
           transform: translate(-50%, -50%);
-          width: 42px;
-          height: 18px;
+          width: calc(42px * var(--card-scale, 1));
+          height: calc(18px * var(--card-scale, 1));
           z-index: 8;
           display: none;
           align-items: center;
           justify-content: center;
           background: rgba(31, 36, 40, 0.85);
           border: 1px solid rgba(255, 255, 255, 0.25);
-          border-radius: 10px;
+          border-radius: calc(10px * var(--card-scale, 1));
           font-family: var(--paper-font-body1_-_font-family, sans-serif);
-          font-size: 9px;
+          font-size: calc(9px * var(--card-scale, 1));
           font-weight: 500;
           color: #ffffff;
           letter-spacing: 0.3px;
@@ -273,43 +290,43 @@ class ZhimiPurifierOledCard extends HTMLElement {
         :host(.zoomed) #btn_brightness {
           left: 30.0%;
           top: 24.7%;
-          width: 30px;
-          height: 30px;
+          width: calc(30px * var(--card-scale, 1));
+          height: calc(30px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_mode {
           left: 69.3%;
           top: 24.7%;
-          width: 30px;
-          height: 30px;
+          width: calc(30px * var(--card-scale, 1));
+          height: calc(30px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_lock {
           left: 43.04%;
           top: 15.88%;
-          width: 28px;
-          height: 28px;
+          width: calc(28px * var(--card-scale, 1));
+          height: calc(28px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_sound {
           left: 56.96%;
           top: 15.88%;
-          width: 28px;
-          height: 28px;
+          width: calc(28px * var(--card-scale, 1));
+          height: calc(28px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_power {
           left: 51.74%;
           top: 35.6%;
-          width: 36px;
-          height: 36px;
+          width: calc(36px * var(--card-scale, 1));
+          height: calc(36px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_brightness ha-icon,
         :host(.zoomed) #btn_mode ha-icon {
-          --mdc-icon-size: 17px;
+          --mdc-icon-size: calc(17px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_lock ha-icon,
         :host(.zoomed) #btn_sound ha-icon {
-          --mdc-icon-size: 16px;
+          --mdc-icon-size: calc(16px * var(--card-scale, 1));
         }
         :host(.zoomed) #btn_power ha-icon {
-          --mdc-icon-size: 21px;
+          --mdc-icon-size: calc(21px * var(--card-scale, 1));
         }
         @keyframes airIntake {
           0% { stroke-dashoffset: 54; opacity: 0; }
@@ -574,6 +591,6 @@ window.customCards = window.customCards || [];
 window.customCards.push({
   type: "zhimi-purifier-oled-card",
   name: "Zhimi Purifier OLED Card",
-  description: "Karta oczyszczacza Zhimi / Xiaomi z tarczą OLED, pierścieniem PM2.5 i animacją przepływu powietrza.",
+  description: "Karta oczyszczacza Zhimi / Xiaomi z tarczą OLED, pierścieniem PM2.5, skalowaniem i animacją przepływu powietrza.",
   preview: true
 });
