@@ -9,7 +9,7 @@ Uniwersalna integracja oraz gotowa karta Lovelace (`custom:zhimi-purifier-oled-c
 - **Gotowa karta Lovelace (`Zhimi Purifier OLED Card`)** widoczna od razu na liście kart przy dodawaniu na pulpit, z automatycznym wykrywaniem encji oczyszczacza.
 - **Wygodny edytor wizualny (UI)** z wyborem encji, progów PM2.5 (`pm25_warn`, `pm25_danger`) oraz płynnym suwakiem **Card scale** (`0.4` – `1.6`).
 - **Pierścień jakości powietrza (PM2.5)** wokół tarczy OLED z efektem poświaty (`glow`) i konfigurowalnymi progami.
-- **Animacja przepływu powietrza** zależna od aktywnego trybu i biegu wentylatora.
+- **Animacja przepływu powietrza (kropki)** zależna od aktywnego trybu i biegu wentylatora.
 
 ## Instalacja (Marketplace / HACS)
 1. Dodaj repozytorium `https://github.com/grzestel/ha-zhimi-purifier-oled` w **Ustawienia → Marketplace** (lub HACS) jako **Integration**.

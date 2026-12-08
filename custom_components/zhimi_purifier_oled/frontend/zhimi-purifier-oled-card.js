@@ -186,7 +186,6 @@ class ZhimiPurifierOledCard extends HTMLElement {
     const pct = Number(fanObj.attributes?.percentage ?? 33);
     const level = pct > 80 ? 3 : pct > 45 ? 2 : 1;
 
-    // For Xiaomi / Zhimi purifiers with "Mode" (manual speed levels 1 -> 2 -> 3)
     if (currentPreset === "mode" && level < 3) {
       const nextPct = level === 1 ? 66 : 100;
       this._callService("fan", "set_percentage", {
@@ -420,66 +419,52 @@ class ZhimiPurifierOledCard extends HTMLElement {
         :host(.zoomed) #btn_power ha-icon {
           --mdc-icon-size: calc(21px * var(--card-scale, 1));
         }
-        @keyframes airIntake {
-          0% { stroke-dashoffset: 54; opacity: 0.15; }
-          15% { opacity: 0.95; }
-          85% { opacity: 0.95; }
-          100% { stroke-dashoffset: 0; opacity: 0.15; }
+        @keyframes dotInLeft {
+          0% { transform: translate3d(0px, 0px, 0) scale(0.6); opacity: 0; }
+          20% { opacity: 0.95; }
+          85% { opacity: 0.9; }
+          100% { transform: translate3d(44px, 16px, 0) scale(1); opacity: 0; }
         }
-        @keyframes airInternal {
-          0% { stroke-dashoffset: 80; opacity: 0.15; }
-          25% { opacity: 0.65; }
-          75% { opacity: 0.65; }
-          100% { stroke-dashoffset: 0; opacity: 0.15; }
+        @keyframes dotInRight {
+          0% { transform: translate3d(0px, 0px, 0) scale(0.6); opacity: 0; }
+          20% { opacity: 0.95; }
+          85% { opacity: 0.9; }
+          100% { transform: translate3d(-44px, 16px, 0) scale(1); opacity: 0; }
         }
-        @keyframes airExhaust {
-          0% { transform: translate3d(0px, 4px, 0); opacity: 0.15; }
+        @keyframes dotUp {
+          0% { transform: translate3d(0px, 6px, 0) scale(0.75); opacity: 0; }
+          20% { opacity: 0.85; }
+          80% { opacity: 0.75; }
+          100% { transform: translate3d(0px, -185px, 0) scale(0.95); opacity: 0; }
+        }
+        @keyframes dotOutTop {
+          0% { transform: translate3d(0px, 4px, 0) scale(0.75); opacity: 0; }
           20% { opacity: 0.95; }
           85% { opacity: 0.85; }
-          100% { transform: translate3d(0px, -20px, 0); opacity: 0; }
+          100% { transform: translate3d(0px, -24px, 0) scale(1.05); opacity: 0; }
         }
-        @keyframes dustLeft {
-          0% { transform: translate3d(0px, 0px, 0) scale(0.65); opacity: 0.2; }
-          25% { opacity: 0.95; }
-          100% { transform: translate3d(34px, 14px, 0) scale(1); opacity: 0; }
-        }
-        @keyframes dustRight {
-          0% { transform: translate3d(0px, 0px, 0) scale(0.65); opacity: 0.2; }
-          25% { opacity: 0.95; }
-          100% { transform: translate3d(-34px, 14px, 0) scale(1); opacity: 0; }
-        }
-        .air-in {
-          stroke-dasharray: 18 36;
-          stroke-dashoffset: 54;
+        .dot-in-l {
           transform-box: fill-box;
           transform-origin: center;
-          animation: airIntake var(--air-speed, 2.0s) linear infinite;
-          will-change: stroke-dashoffset, opacity;
-        }
-        .air-up {
-          stroke-dasharray: 24 56;
-          stroke-dashoffset: 80;
-          transform-box: fill-box;
-          transform-origin: center;
-          animation: airInternal var(--air-speed, 2.0s) linear infinite;
-          will-change: stroke-dashoffset, opacity;
-        }
-        .air-out {
-          transform-box: fill-box;
-          transform-origin: center;
-          animation: airExhaust var(--air-speed, 2.0s) ease-out infinite;
+          animation: dotInLeft var(--air-speed, 2.0s) ease-in infinite;
           will-change: transform, opacity;
         }
-        .dust-l {
+        .dot-in-r {
           transform-box: fill-box;
           transform-origin: center;
-          animation: dustLeft var(--air-speed, 2.0s) ease-in infinite;
+          animation: dotInRight var(--air-speed, 2.0s) ease-in infinite;
           will-change: transform, opacity;
         }
-        .dust-r {
+        .dot-up {
           transform-box: fill-box;
           transform-origin: center;
-          animation: dustRight var(--air-speed, 2.0s) ease-in infinite;
+          animation: dotUp var(--air-speed, 2.0s) linear infinite;
+          will-change: transform, opacity;
+        }
+        .dot-out {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: dotOutTop var(--air-speed, 2.0s) ease-out infinite;
           will-change: transform, opacity;
         }
       </style>
@@ -651,47 +636,40 @@ class ZhimiPurifierOledCard extends HTMLElement {
     const airflowSvg = !isOn
       ? ""
       : `<g style="--air-speed:${airSpeed}">
-        <path class="air-in" style="animation-delay:0.0s" d="M -8 218 Q 14 224 38 240" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.22s" d="M -12 246 Q 14 252 38 268" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.44s" d="M -8 274 Q 14 280 38 296" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.66s" d="M -12 302 Q 14 308 38 324" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.88s" d="M -8 330 Q 14 336 38 352" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.1s" d="M -12 358 Q 14 364 38 380" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.32s" d="M -8 386 Q 14 392 38 408" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.54s" d="M -10 412 Q 14 418 38 432" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+        <circle class="dot-in-l" style="animation-delay:0.0s" cx="-6" cy="222" r="2.2" fill="#38bdf8"/>
+        <circle class="dot-in-l" style="animation-delay:0.24s" cx="-10" cy="252" r="2.4" fill="#60a5fa"/>
+        <circle class="dot-in-l" style="animation-delay:0.48s" cx="-6" cy="282" r="2.1" fill="#93c5fd"/>
+        <circle class="dot-in-l" style="animation-delay:0.72s" cx="-10" cy="312" r="2.5" fill="#38bdf8"/>
+        <circle class="dot-in-l" style="animation-delay:0.96s" cx="-6" cy="342" r="2.2" fill="#60a5fa"/>
+        <circle class="dot-in-l" style="animation-delay:1.20s" cx="-10" cy="372" r="2.3" fill="#bae6fd"/>
+        <circle class="dot-in-l" style="animation-delay:1.44s" cx="-6" cy="402" r="2.0" fill="#38bdf8"/>
+        <circle class="dot-in-l" style="animation-delay:1.68s" cx="-8" cy="426" r="1.9" fill="#60a5fa"/>
 
-        <path class="air-in" style="animation-delay:0.11s" d="M 248 218 Q 226 224 202 240" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.33s" d="M 252 246 Q 226 252 202 268" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.55s" d="M 248 274 Q 226 280 202 296" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.77s" d="M 252 302 Q 226 308 202 324" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.99s" d="M 248 330 Q 226 336 202 352" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.21s" d="M 252 358 Q 226 364 202 380" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.43s" d="M 248 386 Q 226 392 202 408" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.65s" d="M 250 412 Q 226 418 202 432" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+        <circle class="dot-in-r" style="animation-delay:0.12s" cx="246" cy="222" r="2.2" fill="#38bdf8"/>
+        <circle class="dot-in-r" style="animation-delay:0.36s" cx="250" cy="252" r="2.4" fill="#60a5fa"/>
+        <circle class="dot-in-r" style="animation-delay:0.60s" cx="246" cy="282" r="2.1" fill="#93c5fd"/>
+        <circle class="dot-in-r" style="animation-delay:0.84s" cx="250" cy="312" r="2.5" fill="#38bdf8"/>
+        <circle class="dot-in-r" style="animation-delay:1.08s" cx="246" cy="342" r="2.2" fill="#60a5fa"/>
+        <circle class="dot-in-r" style="animation-delay:1.32s" cx="250" cy="372" r="2.3" fill="#bae6fd"/>
+        <circle class="dot-in-r" style="animation-delay:1.56s" cx="246" cy="402" r="2.0" fill="#38bdf8"/>
+        <circle class="dot-in-r" style="animation-delay:1.80s" cx="248" cy="426" r="1.9" fill="#60a5fa"/>
 
-        <path class="air-up" style="animation-delay:0.0s" d="M 52 424 Q 44 330 62 222" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.3s" d="M 86 426 Q 78 330 92 220" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.6s" d="M 120 428 Q 130 330 120 218" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.9s" d="M 154 426 Q 162 330 148 220" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:1.2s" d="M 188 424 Q 196 330 178 222" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/>
+        <circle class="dot-up" style="animation-delay:0.0s" cx="56" cy="420" r="2.0" fill="#38bdf8"/>
+        <circle class="dot-up" style="animation-delay:0.45s" cx="88" cy="422" r="2.2" fill="#60a5fa"/>
+        <circle class="dot-up" style="animation-delay:0.25s" cx="120" cy="424" r="2.4" fill="#93c5fd"/>
+        <circle class="dot-up" style="animation-delay:0.70s" cx="152" cy="422" r="2.2" fill="#60a5fa"/>
+        <circle class="dot-up" style="animation-delay:0.95s" cx="184" cy="420" r="2.0" fill="#38bdf8"/>
+        <circle class="dot-up" style="animation-delay:1.15s" cx="72" cy="415" r="1.8" fill="#bae6fd"/>
+        <circle class="dot-up" style="animation-delay:1.40s" cx="136" cy="416" r="1.9" fill="#38bdf8"/>
+        <circle class="dot-up" style="animation-delay:1.65s" cx="168" cy="415" r="1.8" fill="#60a5fa"/>
 
-        <circle class="dust-l" style="animation-delay:0.1s" cx="-2" cy="232" r="2" fill="#93c5fd"/>
-        <circle class="dust-l" style="animation-delay:0.5s" cx="-5" cy="285" r="2.2" fill="#60a5fa"/>
-        <circle class="dust-l" style="animation-delay:0.95s" cx="-3" cy="340" r="1.9" fill="#bae6fd"/>
-        <circle class="dust-l" style="animation-delay:1.4s" cx="-1" cy="395" r="1.8" fill="#93c5fd"/>
-
-        <circle class="dust-r" style="animation-delay:0.25s" cx="242" cy="242" r="2" fill="#93c5fd"/>
-        <circle class="dust-r" style="animation-delay:0.7s" cx="245" cy="295" r="2.2" fill="#60a5fa"/>
-        <circle class="dust-r" style="animation-delay:1.15s" cx="243" cy="350" r="1.9" fill="#bae6fd"/>
-        <circle class="dust-r" style="animation-delay:1.6s" cx="241" cy="402" r="1.8" fill="#93c5fd"/>
-
-        <path class="air-out" style="animation-delay:0.0s" d="M 44 18 Q 38 7 44 -4" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.2s" d="M 69 18 Q 75 7 69 -4" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.4s" d="M 94 18 Q 88 7 94 -4" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.6s" d="M 120 18 Q 114 6 120 -6" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.8s" d="M 146 18 Q 152 7 146 -4" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:1.0s" d="M 171 18 Q 165 7 171 -4" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:1.2s" d="M 196 18 Q 202 7 196 -4" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round"/>
+        <circle class="dot-out" style="animation-delay:0.0s" cx="46" cy="18" r="2.2" fill="#10b981"/>
+        <circle class="dot-out" style="animation-delay:0.22s" cx="70" cy="18" r="2.4" fill="#34d399"/>
+        <circle class="dot-out" style="animation-delay:0.44s" cx="95" cy="18" r="2.5" fill="#6ee7b7"/>
+        <circle class="dot-out" style="animation-delay:0.66s" cx="120" cy="18" r="2.7" fill="#34d399"/>
+        <circle class="dot-out" style="animation-delay:0.88s" cx="145" cy="18" r="2.5" fill="#6ee7b7"/>
+        <circle class="dot-out" style="animation-delay:1.10s" cx="170" cy="18" r="2.4" fill="#34d399"/>
+        <circle class="dot-out" style="animation-delay:1.32s" cx="194" cy="18" r="2.2" fill="#10b981"/>
       </g>`;
 
     const purifierEl = this.shadowRoot.getElementById("purifier");
