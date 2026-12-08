@@ -74,7 +74,7 @@ class PurifierOledRingSensor(SensorEntity):
 
         watched = self._watched_entities()
         if watched:
-            self.async_on_unload(
+            self.async_on_remove(
                 async_track_state_change_event(self.hass, watched, _handle_change)
             )
 
