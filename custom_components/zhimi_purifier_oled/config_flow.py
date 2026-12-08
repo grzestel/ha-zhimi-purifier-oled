@@ -23,63 +23,89 @@ from .const import (
     DOMAIN,
 )
 
+OPTIONAL_ENTITY_KEYS = (
+    CONF_TEMP_ENTITY,
+    CONF_HUM_ENTITY,
+    CONF_LIGHT_ENTITY,
+    CONF_LOCK_ENTITY,
+    CONF_SOUND_ENTITY,
+)
+
+
+def _optional_entity_field(
+    key: str, domain: str, defaults: dict[str, Any]
+) -> tuple[vol.Optional, selector.EntitySelector]:
+    """Build an optional entity field without default='' so clearing/leaving empty passes validation."""
+    suggested = defaults.get(key)
+    opt = (
+        vol.Optional(key, description={"suggested_value": suggested})
+        if suggested
+        else vol.Optional(key)
+    )
+    return opt, selector.EntitySelector(selector.EntitySelectorConfig(domain=domain))
+
 
 def _build_schema(defaults: dict[str, Any]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(
-                CONF_FAN_ENTITY, default=defaults.get(CONF_FAN_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="fan")
-            ),
-            vol.Required(
-                CONF_PM25_ENTITY, default=defaults.get(CONF_PM25_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor")
-            ),
-            vol.Optional(
-                CONF_TEMP_ENTITY, default=defaults.get(CONF_TEMP_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor")
-            ),
-            vol.Optional(
-                CONF_HUM_ENTITY, default=defaults.get(CONF_HUM_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="sensor")
-            ),
-            vol.Optional(
-                CONF_LIGHT_ENTITY, default=defaults.get(CONF_LIGHT_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="light")
-            ),
-            vol.Optional(
-                CONF_LOCK_ENTITY, default=defaults.get(CONF_LOCK_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="switch")
-            ),
-            vol.Optional(
-                CONF_SOUND_ENTITY, default=defaults.get(CONF_SOUND_ENTITY, "")
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="switch")
-            ),
-            vol.Required(
-                CONF_PM25_WARN,
-                default=defaults.get(CONF_PM25_WARN, DEFAULT_PM25_WARN),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=1, max=999, step=1, mode=selector.NumberSelectorMode.BOX
-                )
-            ),
-            vol.Required(
-                CONF_PM25_DANGER,
-                default=defaults.get(CONF_PM25_DANGER, DEFAULT_PM25_DANGER),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=2, max=1500, step=1, mode=selector.NumberSelectorMode.BOX
-                )
-            ),
-        }
+    fields: dict[Any, Any] = {}
+
+    fan_default = defaults.get(CONF_FAN_ENTITY)
+    fields[
+        vol.Required(
+            CONF_FAN_ENTITY,
+            **({"default": fan_default} if fan_default else {}),
+        )
+    ] = selector.EntitySelector(selector.EntitySelectorConfig(domain="fan"))
+
+    pm25_default = defaults.get(CONF_PM25_ENTITY)
+    fields[
+        vol.Required(
+            CONF_PM25_ENTITY,
+            **({"default": pm25_default} if pm25_default else {}),
+        )
+    ] = selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor"))
+
+    for key, domain in (
+        (CONF_TEMP_ENTITY, "sensor"),
+        (CONF_HUM_ENTITY, "sensor"),
+        (CONF_LIGHT_ENTITY, "light"),
+        (CONF_LOCK_ENTITY, "switch"),
+        (CONF_SOUND_ENTITY, "switch"),
+    ):
+        opt, sel = _optional_entity_field(key, domain, defaults)
+        fields[opt] = sel
+
+    fields[
+        vol.Required(
+            CONF_PM25_WARN,
+            default=defaults.get(CONF_PM25_WARN, DEFAULT_PM25_WARN),
+        )
+    ] = selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=1, max=999, step=1, mode=selector.NumberSelectorMode.BOX
+        )
     )
+
+    fields[
+        vol.Required(
+            CONF_PM25_DANGER,
+            default=defaults.get(CONF_PM25_DANGER, DEFAULT_PM25_DANGER),
+        )
+    ] = selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=2, max=1500, step=1, mode=selector.NumberSelectorMode.BOX
+        )
+    )
+
+    return vol.Schema(fields)
+
+
+def _normalize_input(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Ensure cleared optional entities are saved as None so options flow doesn't retain stale values."""
+    cleaned = dict(user_input)
+    for key in OPTIONAL_ENTITY_KEYS:
+        if not cleaned.get(key):
+            cleaned[key] = None
+    return cleaned
 
 
 class ZhimiPurifierOledConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -94,15 +120,16 @@ class ZhimiPurifierOledConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         defaults: dict[str, Any] = {}
 
         if user_input is not None:
-            warn = int(user_input[CONF_PM25_WARN])
-            danger = int(user_input[CONF_PM25_DANGER])
+            cleaned = _normalize_input(user_input)
+            warn = int(cleaned[CONF_PM25_WARN])
+            danger = int(cleaned[CONF_PM25_DANGER])
             if warn >= danger:
                 errors["base"] = "invalid_thresholds"
-                defaults = user_input
+                defaults = cleaned
             else:
                 return self.async_create_entry(
                     title="Purifier OLED Ring",
-                    data=user_input,
+                    data=cleaned,
                 )
 
         return self.async_show_form(
@@ -132,13 +159,14 @@ class ZhimiPurifierOledOptionsFlow(config_entries.OptionsFlow):
         current = {**self._entry.data, **self._entry.options}
 
         if user_input is not None:
-            warn = int(user_input[CONF_PM25_WARN])
-            danger = int(user_input[CONF_PM25_DANGER])
+            cleaned = _normalize_input(user_input)
+            warn = int(cleaned[CONF_PM25_WARN])
+            danger = int(cleaned[CONF_PM25_DANGER])
             if warn >= danger:
                 errors["base"] = "invalid_thresholds"
-                current = {**current, **user_input}
+                current = {**current, **cleaned}
             else:
-                return self.async_create_entry(title="", data=user_input)
+                return self.async_create_entry(title="", data=cleaned)
 
         return self.async_show_form(
             step_id="init",
