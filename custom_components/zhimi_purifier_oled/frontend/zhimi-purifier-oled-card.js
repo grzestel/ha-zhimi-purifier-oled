@@ -37,11 +37,25 @@ class ZhimiPurifierOledCard extends HTMLElement {
       sound_entity: soundEntity || "",
       pm25_warn: 75,
       pm25_danger: 150,
-      card_scale: 1
+      card_scale: 1,
+      airflow_density: 2,
+      airflow_style: "bubbles"
     };
   }
 
+  static _isPolish() {
+    try {
+      const haEl = document.querySelector("home-assistant");
+      const haLang = haEl?.hass?.locale?.language || haEl?.hass?.language || "";
+      const docLang = document.documentElement?.lang || navigator.language || "";
+      return String(haLang || docLang).toLowerCase().startsWith("pl");
+    } catch (_e) {
+      return false;
+    }
+  }
+
   static getConfigForm() {
+    const isPl = ZhimiPurifierOledCard._isPolish();
     return {
       schema: [
         { name: "ring_sensor", selector: { entity: { domain: "sensor" } } },
@@ -54,8 +68,62 @@ class ZhimiPurifierOledCard extends HTMLElement {
         { name: "sound_entity", selector: { entity: { domain: "switch" } } },
         { name: "pm25_warn", selector: { number: { min: 1, max: 999, mode: "box" } } },
         { name: "pm25_danger", selector: { number: { min: 2, max: 1500, mode: "box" } } },
-        { name: "card_scale", selector: { number: { min: 0.4, max: 1.6, step: 0.05, mode: "slider" } } }
-      ]
+        { name: "card_scale", selector: { number: { min: 0.4, max: 1.6, step: 0.05, mode: "slider" } } },
+        { name: "airflow_density", selector: { number: { min: 0, max: 3, step: 1, mode: "slider" } } },
+        {
+          name: "airflow_style",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: isPl
+                ? [
+                    { value: "bubbles", label: "1. Bąbelki" },
+                    { value: "dots", label: "2. Kropki" },
+                    { value: "ribbons", label: "3. Wstążki" }
+                  ]
+                : [
+                    { value: "bubbles", label: "1. Bubbles" },
+                    { value: "dots", label: "2. Dots" },
+                    { value: "ribbons", label: "3. Ribbons" }
+                  ]
+            }
+          }
+        }
+      ],
+      computeLabel: (schema) => {
+        const isPl = ZhimiPurifierOledCard._isPolish();
+        const labelsPl = {
+          ring_sensor: "Sensor pierścienia OLED",
+          entity: "Encja oczyszczacza (fan)",
+          pm25_entity: "Sensor PM2.5",
+          temp_entity: "Sensor temperatury",
+          hum_entity: "Sensor wilgotności",
+          light_entity: "Podświetlenie ekranu (light)",
+          lock_entity: "Blokada rodzicielska (switch)",
+          sound_entity: "Dźwięk przycisków (switch)",
+          pm25_warn: "Próg ostrzegawczy PM2.5",
+          pm25_danger: "Próg alarmowy PM2.5",
+          card_scale: "Skala karty",
+          airflow_density: "Gęstość przepływu powietrza (0–3)",
+          airflow_style: "Styl animacji przepływu"
+        };
+        const labelsEn = {
+          ring_sensor: "OLED ring sensor",
+          entity: "Purifier entity (fan)",
+          pm25_entity: "PM2.5 sensor",
+          temp_entity: "Temperature sensor",
+          hum_entity: "Humidity sensor",
+          light_entity: "Screen backlight (light)",
+          lock_entity: "Child lock (switch)",
+          sound_entity: "Buzzer / sound (switch)",
+          pm25_warn: "PM2.5 warning threshold",
+          pm25_danger: "PM2.5 danger threshold",
+          card_scale: "Card scale",
+          airflow_density: "Airflow density (0–3)",
+          airflow_style: "Airflow animation style"
+        };
+        return (isPl ? labelsPl : labelsEn)[schema.name] || undefined;
+      }
     };
   }
 
@@ -71,6 +139,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
       pm25_warn: 75,
       pm25_danger: 150,
       card_scale: 1,
+      airflow_density: 2,
+      airflow_style: "bubbles",
       ...config
     };
     this._renderShell();
@@ -186,7 +256,6 @@ class ZhimiPurifierOledCard extends HTMLElement {
     const pct = Number(fanObj.attributes?.percentage ?? 33);
     const level = pct > 80 ? 3 : pct > 45 ? 2 : 1;
 
-    // For Xiaomi / Zhimi purifiers with "Mode" (manual speed levels 1 -> 2 -> 3)
     if (currentPreset === "mode" && level < 3) {
       const nextPct = level === 1 ? 66 : 100;
       this._callService("fan", "set_percentage", {
@@ -253,6 +322,8 @@ class ZhimiPurifierOledCard extends HTMLElement {
         #purifier {
           width: 100%;
           display: block;
+          position: relative;
+          z-index: 1;
           transform-origin: 50% 24%;
           transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -420,61 +491,29 @@ class ZhimiPurifierOledCard extends HTMLElement {
         :host(.zoomed) #btn_power ha-icon {
           --mdc-icon-size: calc(21px * var(--card-scale, 1));
         }
-        @keyframes airIntake {
-          0% { stroke-dashoffset: 54; opacity: 0; }
-          20% { opacity: 0.95; }
-          80% { opacity: 0.95; }
-          100% { stroke-dashoffset: 0; opacity: 0; }
-        }
-        @keyframes airInternal {
-          0% { stroke-dashoffset: 80; opacity: 0; }
-          30% { opacity: 0.45; }
-          70% { opacity: 0.45; }
-          100% { stroke-dashoffset: 0; opacity: 0; }
-        }
-        @keyframes airExhaust {
-          0% { transform: translateY(2px); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translateY(-22px); opacity: 0; }
-        }
-        @keyframes dustLeft {
-          0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translate(34px, 14px) scale(1); opacity: 0; }
-        }
-        @keyframes dustRight {
-          0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translate(-34px, 14px) scale(1); opacity: 0; }
-        }
-        .air-in { stroke-dasharray: 18 36; animation: airIntake var(--air-speed, 2.0s) linear infinite; }
-        .air-up { stroke-dasharray: 24 56; animation: airInternal var(--air-speed, 2.0s) linear infinite; }
-        .air-out { animation: airExhaust var(--air-speed, 2.0s) ease-out infinite; }
-        .dust-l { animation: dustLeft var(--air-speed, 2.0s) ease-in infinite; }
-        .dust-r { animation: dustRight var(--air-speed, 2.0s) ease-in infinite; }
       </style>
       <div class="wrapper">
-        <div id="purifier"></div>
-        <button id="btn_brightness" class="overlay-btn" title="Jasność ekranu">
+        <div id="purifier"><svg id="purifier-svg" viewBox="0 0 240 480" style="width:100%;height:auto;display:block;overflow:hidden"><defs><linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2f3f5"/><stop offset="50%" stop-color="#fff"/><stop offset="100%" stop-color="#e5e7eb"/></linearGradient><linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d1d5db"/><stop offset="100%" stop-color="#f3f4f6"/></linearGradient><pattern id="perf" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#9ca3af" opacity="0.65"/><circle cx="8" cy="8" r="1.4" fill="#9ca3af" opacity="0.65"/></pattern><filter id="ringBloom" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.2" result="blur1"/><feGaussianBlur stdDeviation="7" result="blur2"/><feMerge><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="34" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="182" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="20" y="20" width="200" height="440" rx="22" fill="url(#bodyGrad)" stroke="#d1d5db" stroke-width="2"/><path d="M 38 20 L 202 20 C 212 20 218 25 218 32 L 22 32 C 22 25 28 20 38 20 Z" fill="url(#topGrad)"/><line x1="45" y1="25" x2="195" y2="25" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/><g id="oled-dial"><circle id="oled-ring" cx="120" cy="115" r="50" fill="none" stroke="#6b7280" stroke-width="3.6" style="opacity:0.35;transition:stroke .35s, opacity .3s, filter .35s"/><circle cx="120" cy="115" r="46" fill="#1f2428" stroke="#e5e7eb" stroke-width="3"/><g id="oled-screen" style="opacity:1;transition:opacity .3s"><text id="oled-pm" x="120" y="115" font-family="sans-serif" font-size="22" font-weight="300" fill="#fff" text-anchor="middle" letter-spacing="1">OFF</text><g font-family="sans-serif" font-size="7.5" fill="#d1d5db"><text id="oled-temp" x="113" y="135" text-anchor="end">--°C</text><text id="oled-hum" x="130" y="135" text-anchor="end">--%</text><g transform="translate(132,129)" stroke="#d1d5db" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M 0 2 Q 3.5 -1 7 2"/><path d="M 1.5 3.8 Q 3.5 2 5.5 3.8"/><circle cx="3.5" cy="5.5" r="0.6" fill="#d1d5db" stroke="none"/></g><g id="oled-mode-icon" transform="translate(142,128.5)"></g></g></g><g id="oled-buttons" style="opacity:1;transition:opacity .3s"><circle cx="88" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="88" cy="118" r="3" fill="none" stroke="#d1d5db" stroke-width="1"/><line x1="88" y1="112" x2="88" y2="113.5" stroke="#d1d5db" stroke-width="0.9"/><line x1="88" y1="122.5" x2="88" y2="124" stroke="#d1d5db" stroke-width="0.9"/><line x1="82" y1="118" x2="83.5" y2="118" stroke="#d1d5db" stroke-width="0.9"/><line x1="92.5" y1="118" x2="94" y2="118" stroke="#d1d5db" stroke-width="0.9"/><circle cx="152" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="152" cy="118" r="4.5" fill="none" stroke="#d1d5db" stroke-width="0.9"/></g></g><g transform="translate(113,172)" fill="#9ca3af"><path d="M 0 0 H 8 V 7 H 6 V 2 H 4.5 V 7 H 2.5 V 2 H 2 V 7 H 0 Z"/><rect x="10" y="0" width="2" height="7"/></g><rect x="34" y="215" width="172" height="220" rx="8" fill="url(#perf)"/><g id="airflow-layer" style="pointer-events:none"></g></svg></div>
+        <button id="btn_brightness" class="overlay-btn" title="Display brightness">
           <ha-icon icon="mdi:brightness-5"></ha-icon>
         </button>
-        <button id="btn_mode" class="overlay-btn" title="Tryb / Bieg">
+        <button id="btn_mode" class="overlay-btn" title="Mode / Speed">
           <ha-icon icon="mdi:circle-outline"></ha-icon>
         </button>
-        <button id="btn_lock" class="overlay-btn" title="Blokada przycisków">
+        <button id="btn_lock" class="overlay-btn" title="Child lock">
           <ha-icon id="icon_lock" icon="mdi:lock-open-variant-outline"></ha-icon>
         </button>
-        <button id="btn_sound" class="overlay-btn" title="Dźwięk">
+        <button id="btn_sound" class="overlay-btn" title="Sound">
           <ha-icon id="icon_sound" icon="mdi:volume-high"></ha-icon>
         </button>
-        <button id="btn_power" class="overlay-btn" title="Zasilanie">
+        <button id="btn_power" class="overlay-btn" title="Power">
           <ha-icon icon="mdi:power"></ha-icon>
         </button>
-        <div id="btn_level">Bieg 1</div>
+        <div id="btn_level">Speed 1</div>
       </div>
     `;
 
-    this.shadowRoot.getElementById("purifier").addEventListener("click", () => {
+    this.shadowRoot.querySelector(".wrapper").addEventListener("click", () => {
       this._zoomed = !this._zoomed;
       this.classList.toggle("zoomed", this._zoomed);
     });
@@ -565,7 +604,7 @@ class ZhimiPurifierOledCard extends HTMLElement {
     const ringOp = !isOn ? "0.35" : lightOff ? "0.12" : lightEff === "dim light" ? "0.65" : "1";
     const ringGlow =
       isOn && !lightOff
-        ? `drop-shadow(0 0 5px ${barColor}) drop-shadow(0 0 11px ${barColor})`
+        ? `drop-shadow(0 0 6px ${barColor}) drop-shadow(0 0 14px ${barColor})`
         : "none";
 
     const preset = (entity?.attributes?.preset_mode || "").toLowerCase();
@@ -612,61 +651,280 @@ class ZhimiPurifierOledCard extends HTMLElement {
       btnPower.style.opacity = this._zoomed ? (isOn ? "1" : "0.75") : "0";
     }
 
+    const isPl = (this._hass?.locale?.language || this._hass?.language || "")
+      .toLowerCase()
+      .startsWith("pl");
+
+    const titleMap = isPl
+      ? {
+          btn_brightness: "Jasność ekranu",
+          btn_mode: "Tryb / Bieg",
+          btn_lock: "Blokada przycisków",
+          btn_sound: "Dźwięk",
+          btn_power: "Zasilanie"
+        }
+      : {
+          btn_brightness: "Display brightness",
+          btn_mode: "Mode / Speed",
+          btn_lock: "Child lock",
+          btn_sound: "Sound",
+          btn_power: "Power"
+        };
+    for (const [btnId, txt] of Object.entries(titleMap)) {
+      const el = this.shadowRoot.getElementById(btnId);
+      if (el && el.getAttribute("title") !== txt) el.setAttribute("title", txt);
+    }
+
     const btnLevel = this.shadowRoot.getElementById("btn_level");
     if (btnLevel) {
-      btnLevel.textContent = `Bieg ${level}`;
+      btnLevel.textContent = isPl ? `Bieg ${level}` : `Speed ${level}`;
       btnLevel.style.display = isOn && preset === "mode" ? "flex" : "none";
     }
 
-    const airflowSvg = !isOn
-      ? ""
-      : `<g style="--air-speed:${airSpeed}">
-        <path class="air-in" style="animation-delay:0.0s" d="M -8 218 Q 14 224 38 240" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.22s" d="M -12 246 Q 14 252 38 268" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.44s" d="M -8 274 Q 14 280 38 296" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.66s" d="M -12 302 Q 14 308 38 324" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.88s" d="M -8 330 Q 14 336 38 352" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.1s" d="M -12 358 Q 14 364 38 380" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.32s" d="M -8 386 Q 14 392 38 408" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.54s" d="M -10 412 Q 14 418 38 432" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+    // 3D-inspired curved airflow streams, soft ribbons, and rising/drifting air bubbles
+    const makeArcDotInLeft = (cx, cy, dx, dy, r, color, begin) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 0" to="${dx} ${dy}" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;1;0.9;0" keyTimes="0;0.18;0.82;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `</circle>`;
 
-        <path class="air-in" style="animation-delay:0.11s" d="M 248 218 Q 226 224 202 240" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.33s" d="M 252 246 Q 226 252 202 268" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.55s" d="M 248 274 Q 226 280 202 296" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.77s" d="M 252 302 Q 226 308 202 324" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:0.99s" d="M 248 330 Q 226 336 202 352" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.21s" d="M 252 358 Q 226 364 202 380" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.43s" d="M 248 386 Q 226 392 202 408" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-in" style="animation-delay:1.65s" d="M 250 412 Q 226 418 202 432" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
+    const makeArcDotInRight = (cx, cy, dx, dy, r, color, begin) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 0" to="${dx} ${dy}" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;1;0.9;0" keyTimes="0;0.18;0.82;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `</circle>`;
 
-        <path class="air-up" style="animation-delay:0.0s" d="M 52 424 Q 44 330 62 222" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.3s" d="M 86 426 Q 78 330 92 220" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.6s" d="M 120 428 Q 130 330 120 218" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:0.9s" d="M 154 426 Q 162 330 148 220" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round"/>
-        <path class="air-up" style="animation-delay:1.2s" d="M 188 424 Q 196 330 178 222" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/>
+    const makeDotUp = (cx, cy, r, color, begin) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 4" to="0 -145" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;0.88;0.75;0" keyTimes="0;0.2;0.82;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `</circle>`;
 
-        <circle class="dust-l" style="animation-delay:0.1s" cx="-2" cy="232" r="2" fill="#93c5fd"/>
-        <circle class="dust-l" style="animation-delay:0.5s" cx="-5" cy="285" r="2.2" fill="#60a5fa"/>
-        <circle class="dust-l" style="animation-delay:0.95s" cx="-3" cy="340" r="1.9" fill="#bae6fd"/>
-        <circle class="dust-l" style="animation-delay:1.4s" cx="-1" cy="395" r="1.8" fill="#93c5fd"/>
+    const makeFanDotOut = (cx, cy, dx, dy, r, color, begin) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 2" to="${dx} ${dy}" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;1;0.9;0" keyTimes="0;0.18;0.85;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `</circle>`;
 
-        <circle class="dust-r" style="animation-delay:0.25s" cx="242" cy="242" r="2" fill="#93c5fd"/>
-        <circle class="dust-r" style="animation-delay:0.7s" cx="245" cy="295" r="2.2" fill="#60a5fa"/>
-        <circle class="dust-r" style="animation-delay:1.15s" cx="243" cy="350" r="1.9" fill="#bae6fd"/>
-        <circle class="dust-r" style="animation-delay:1.6s" cx="241" cy="402" r="1.8" fill="#93c5fd"/>
+    const makeRibbonStream = (d, dx, dy, strokeColor, width, begin) =>
+      `<path d="${d}" fill="none" stroke="${strokeColor}" stroke-width="${width}" stroke-linecap="round" opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 3" to="${dx} ${dy}" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;0.58;0.42;0" keyTimes="0;0.22;0.82;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `</path>`;
 
-        <path class="air-out" style="animation-delay:0.0s" d="M 44 18 Q 38 7 44 -4" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.2s" d="M 69 18 Q 75 7 69 -4" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.4s" d="M 94 18 Q 88 7 94 -4" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.6s" d="M 120 18 Q 114 6 120 -6" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:0.8s" d="M 146 18 Q 152 7 146 -4" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:1.0s" d="M 171 18 Q 165 7 171 -4" fill="none" stroke="#34d399" stroke-width="2.1" stroke-linecap="round"/>
-        <path class="air-out" style="animation-delay:1.2s" d="M 196 18 Q 202 7 196 -4" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round"/>
-      </g>`;
+    const makeBubble = (cx, cy, r, dx, dy, strokeColor, fillColor, begin) =>
+      `<g opacity="0">` +
+      `<animateTransform attributeName="transform" type="translate" from="0 2" to="${dx} ${dy}" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<animate attributeName="opacity" values="0;0.92;0.75;0" keyTimes="0;0.2;0.85;1" dur="${airSpeed}" begin="${begin}" repeatCount="indefinite"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="0.95"/>` +
+      `<circle cx="${(cx - r * 0.32).toFixed(1)}" cy="${(cy - r * 0.32).toFixed(1)}" r="${Math.max(0.6, (r * 0.28)).toFixed(1)}" fill="#ffffff" opacity="0.8"/>` +
+      `</g>`;
 
-    const purifierEl = this.shadowRoot.getElementById("purifier");
-    if (purifierEl) {
-      purifierEl.innerHTML = `<svg viewBox="0 0 240 480" style="width:100%;height:auto;display:block;overflow:hidden"><defs><linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2f3f5"/><stop offset="50%" stop-color="#fff"/><stop offset="100%" stop-color="#e5e7eb"/></linearGradient><linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d1d5db"/><stop offset="100%" stop-color="#f3f4f6"/></linearGradient><pattern id="perf" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#9ca3af" opacity="0.65"/><circle cx="8" cy="8" r="1.4" fill="#9ca3af" opacity="0.65"/></pattern><filter id="ringBloom" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.2" result="blur1"/><feGaussianBlur stdDeviation="7" result="blur2"/><feMerge><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="34" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="182" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="20" y="20" width="200" height="440" rx="22" fill="url(#bodyGrad)" stroke="#d1d5db" stroke-width="2"/><path d="M 38 20 L 202 20 C 212 20 218 25 218 32 L 22 32 C 22 25 28 20 38 20 Z" fill="url(#topGrad)"/><line x1="45" y1="25" x2="195" y2="25" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/><g id="oled-dial"><circle cx="120" cy="115" r="50" fill="none" stroke="${barColor}" stroke-width="3.6" filter="${isOn && !lightOff ? "url(#ringBloom)" : "none"}" style="opacity:${ringOp};filter:${ringGlow};transition:stroke .35s, opacity .3s, filter .35s"/><circle cx="120" cy="115" r="46" fill="#1f2428" stroke="#e5e7eb" stroke-width="3"/><g style="opacity:${scrOp};transition:opacity .3s"><text x="120" y="115" font-family="sans-serif" font-size="22" font-weight="300" fill="#fff" text-anchor="middle" letter-spacing="1">${pmText}</text><g font-family="sans-serif" font-size="7.5" fill="#d1d5db"><text x="113" y="135" text-anchor="end">${tempText}</text><text x="130" y="135" text-anchor="end">${humText}</text><g transform="translate(132,129)" stroke="#d1d5db" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M 0 2 Q 3.5 -1 7 2"/><path d="M 1.5 3.8 Q 3.5 2 5.5 3.8"/><circle cx="3.5" cy="5.5" r="0.6" fill="#d1d5db" stroke="none"/></g><g transform="translate(142,128.5)">${modeIcon}</g></g></g><g style="opacity:${btnOp};transition:opacity .3s"><circle cx="88" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="88" cy="118" r="3" fill="none" stroke="#d1d5db" stroke-width="1"/><line x1="88" y1="112" x2="88" y2="113.5" stroke="#d1d5db" stroke-width="0.9"/><line x1="88" y1="122.5" x2="88" y2="124" stroke="#d1d5db" stroke-width="0.9"/><line x1="82" y1="118" x2="83.5" y2="118" stroke="#d1d5db" stroke-width="0.9"/><line x1="92.5" y1="118" x2="94" y2="118" stroke="#d1d5db" stroke-width="0.9"/><circle cx="152" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="152" cy="118" r="4.5" fill="none" stroke="#d1d5db" stroke-width="0.9"/></g></g><g transform="translate(113,172)" fill="#9ca3af"><path d="M 0 0 H 8 V 7 H 6 V 2 H 4.5 V 7 H 2.5 V 2 H 2 V 7 H 0 Z"/><rect x="10" y="0" width="2" height="7"/></g><rect x="34" y="215" width="172" height="220" rx="8" fill="url(#perf)"/>${airflowSvg}</svg>`;
+    const rawDensity = Number(cfg.airflow_density ?? 2);
+    const density = !isNaN(rawDensity) ? Math.min(3, Math.max(0, Math.round(rawDensity))) : 2;
+
+    const validStyles = ["bubbles", "dots", "ribbons"];
+    const rawStyle = String(cfg.airflow_style ?? "bubbles").toLowerCase();
+    const airflowStyle = validStyles.includes(rawStyle) ? rawStyle : "bubbles";
+
+    const buildAirflowSvg = (levelDensity, styleMode) => {
+      if (!isOn || levelDensity === 0) return "";
+      const presets = {
+        1: { side: 5, grille: 5, exhaust: 5, ribbons: 4 },
+        2: { side: 7, grille: 7, exhaust: 7, ribbons: 6 },
+        3: { side: 14, grille: 13, exhaust: 13, ribbons: 9 }
+      };
+      const counts = presets[levelDensity] || presets[2];
+      const sideColors = ["#38bdf8", "#0ea5e9", "#7dd3fc", "#bae6fd"];
+      const grilleColors = ["#38bdf8", "#60a5fa", "#93c5fd", "#7dd3fc"];
+      const exhaustColors = ["#10b981", "#34d399", "#6ee7b7"];
+
+      let parts = ['<g style="pointer-events:none">'];
+
+      if (styleMode === "dots") {
+        for (let i = 0; i < counts.side; i++) {
+          const t = counts.side === 1 ? 0.5 : i / (counts.side - 1);
+          const y = Math.round(226 + t * 200);
+          const arc = Math.sin(t * Math.PI);
+          const xLeft = Math.round(8 - arc * 7);
+          const dxLeft = Math.round(31 + arc * 7);
+          const dy = Math.round(-8 + t * 13);
+          const r = Number((1.7 + arc * 0.5).toFixed(1));
+          const col = sideColors[i % sideColors.length];
+          const beginL = `${((i * 1.45) / counts.side).toFixed(2)}s`;
+          const beginR = `${(((i + 0.5) * 1.45) / counts.side).toFixed(2)}s`;
+          parts.push(makeArcDotInLeft(xLeft, y, dxLeft, dy, r, col, beginL));
+          parts.push(makeArcDotInRight(240 - xLeft, y, -dxLeft, dy, r, col, beginR));
+        }
+
+        for (let i = 0; i < counts.grille; i++) {
+          const t = counts.grille === 1 ? 0.5 : i / (counts.grille - 1);
+          const x = Math.round(46 + t * 148);
+          const arc = Math.sin(t * Math.PI);
+          const y = Math.round(409 + arc * 11);
+          const r = Number((1.6 + arc * 0.6).toFixed(1));
+          const col = grilleColors[i % grilleColors.length];
+          const begin = `${(((i * 3) % counts.grille) * (0.95 / counts.grille)).toFixed(2)}s`;
+          parts.push(makeDotUp(x, y, r, col, begin));
+        }
+
+        for (let i = 0; i < counts.exhaust; i++) {
+          const t = counts.exhaust === 1 ? 0.5 : i / (counts.exhaust - 1);
+          const x = Math.round(50 + t * 140);
+          const arc = Math.sin(t * Math.PI);
+          const y = Math.round(22 - arc * 3);
+          const dx = Math.round(-27 + t * 54);
+          const dy = Math.round(-16 - arc * 5);
+          const r = Number((1.8 + arc * 0.5).toFixed(1));
+          const col = exhaustColors[i % exhaustColors.length];
+          const begin = `${((i * 1.25) / counts.exhaust).toFixed(2)}s`;
+          parts.push(makeFanDotOut(x, y, dx, dy, r, col, begin));
+        }
+      } else if (styleMode === "ribbons") {
+        // 1) Boczne łukowate wstążki zasysania (lewa i prawa strona)
+        for (let i = 0; i < counts.side; i++) {
+          const t = counts.side === 1 ? 0.5 : i / (counts.side - 1);
+          const y = Math.round(230 + t * 192);
+          const arc = Math.sin(t * Math.PI);
+          const xStartL = Math.round(6 - arc * 5);
+          const xMidL = Math.round(20 - arc * 2);
+          const xEndL = Math.round(33 + arc * 3);
+          const dy = Math.round(-7 + t * 12);
+          const w = Number((1.7 + arc * 0.6).toFixed(1));
+          const col = sideColors[i % sideColors.length];
+          const beginL = `${((i * 1.45) / counts.side).toFixed(2)}s`;
+          const beginR = `${(((i + 0.5) * 1.45) / counts.side).toFixed(2)}s`;
+
+          const dLeft = `M ${xStartL} ${y} Q ${xMidL} ${y - 4} ${xEndL} ${y + Math.round(dy * 0.4)}`;
+          const dRight = `M ${240 - xStartL} ${y} Q ${240 - xMidL} ${y - 4} ${240 - xEndL} ${y + Math.round(dy * 0.4)}`;
+          parts.push(makeRibbonStream(dLeft, 10, dy, col, w, beginL));
+          parts.push(makeRibbonStream(dRight, -10, dy, col, w, beginR));
+        }
+
+        // 2) Pionowe falujące smugi unoszące się wewnątrz dolnej perforowanej kratki
+        for (let i = 0; i < counts.grille; i++) {
+          const t = counts.grille === 1 ? 0.5 : i / (counts.grille - 1);
+          const x = Math.round(48 + t * 144);
+          const arc = Math.sin(t * Math.PI);
+          const yStart = Math.round(414 + arc * 8);
+          const wave = i % 2 === 0 ? 5 : -5;
+          const w = Number((1.6 + arc * 0.6).toFixed(1));
+          const col = grilleColors[i % grilleColors.length];
+          const begin = `${(((i * 3) % counts.grille) * (0.95 / counts.grille)).toFixed(2)}s`;
+          const dUp = `M ${x} ${yStart} Q ${x + wave} ${yStart - 22} ${x} ${yStart - 44} T ${x} ${yStart - 82}`;
+          parts.push(makeRibbonStream(dUp, 0, -68, col, w, begin));
+        }
+
+        // 3) Wachlarz falujących wstęg nad górnym wylotem
+        for (let i = 0; i < counts.exhaust; i++) {
+          const t = counts.exhaust === 1 ? 0.5 : i / (counts.exhaust - 1);
+          const x = Math.round(54 + t * 132);
+          const arc = Math.sin(t * Math.PI);
+          const y = Math.round(22 - arc * 3);
+          const spread = Math.round((t - 0.5) * 34);
+          const wave = i % 2 === 0 ? -7 : 7;
+          const w = Number((1.9 + arc * 0.8).toFixed(1));
+          const col = i % 3 === 1 ? "#38bdf8" : exhaustColors[i % exhaustColors.length];
+          const begin = `${((i * 1.25) / counts.exhaust).toFixed(2)}s`;
+          const dTop = `M ${x} ${y} Q ${x + wave + Math.round(spread * 0.35)} ${y - 8} ${x + spread} ${y - 16}`;
+          parts.push(makeRibbonStream(dTop, Math.round(spread * 0.45), -11, col, w, begin));
+        }
+      } else {
+        // Style "bubbles": bąbelki zamiast kropek (boczne łuki, wnętrze kratki oraz górny wylot)
+        for (let i = 0; i < counts.side; i++) {
+          const t = counts.side === 1 ? 0.5 : i / (counts.side - 1);
+          const y = Math.round(226 + t * 200);
+          const arc = Math.sin(t * Math.PI);
+          const xLeft = Math.round(8 - arc * 7);
+          const dxLeft = Math.round(31 + arc * 7);
+          const dy = Math.round(-8 + t * 13);
+          const r = Number((2.0 + arc * 0.9).toFixed(1));
+          const col = sideColors[i % sideColors.length];
+          const fill = "rgba(125,211,252,0.18)";
+          const beginL = `${((i * 1.45) / counts.side).toFixed(2)}s`;
+          const beginR = `${(((i + 0.5) * 1.45) / counts.side).toFixed(2)}s`;
+          parts.push(makeBubble(xLeft, y, r, dxLeft, dy, col, fill, beginL));
+          parts.push(makeBubble(240 - xLeft, y, r, -dxLeft, dy, col, fill, beginR));
+        }
+
+        for (let i = 0; i < counts.grille; i++) {
+          const t = counts.grille === 1 ? 0.5 : i / (counts.grille - 1);
+          const x = Math.round(46 + t * 148);
+          const arc = Math.sin(t * Math.PI);
+          const y = Math.round(409 + arc * 11);
+          const r = Number((1.9 + arc * 0.8).toFixed(1));
+          const col = grilleColors[i % grilleColors.length];
+          const fill = "rgba(147,197,253,0.16)";
+          const begin = `${(((i * 3) % counts.grille) * (0.95 / counts.grille)).toFixed(2)}s`;
+          parts.push(makeBubble(x, y, r, 0, -145, col, fill, begin));
+        }
+
+        for (let i = 0; i < counts.exhaust; i++) {
+          const t = counts.exhaust === 1 ? 0.5 : i / (counts.exhaust - 1);
+          const x = Math.round(50 + t * 140);
+          const arc = Math.sin(t * Math.PI);
+          const y = Math.round(22 - arc * 3);
+          const dx = Math.round(-27 + t * 54);
+          const dy = Math.round(-16 - arc * 5);
+          const r = Number((2.2 + arc * 1.1).toFixed(1));
+          const col = exhaustColors[i % exhaustColors.length];
+          const fill = "rgba(110,231,183,0.2)";
+          const begin = `${((i * 1.25) / counts.exhaust).toFixed(2)}s`;
+          parts.push(makeBubble(x, y, r, dx, dy, col, fill, begin));
+        }
+      }
+
+      parts.push("</g>");
+      return parts.join("");
+    };
+
+    const airflowSvg = buildAirflowSvg(density, airflowStyle);
+
+    const ringEl = this.shadowRoot.getElementById("oled-ring");
+    if (ringEl) {
+      ringEl.setAttribute("stroke", barColor);
+      ringEl.setAttribute("filter", isOn && !lightOff ? "url(#ringBloom)" : "none");
+      ringEl.style.opacity = ringOp;
+      ringEl.style.filter = ringGlow;
+    }
+
+    const screenEl = this.shadowRoot.getElementById("oled-screen");
+    if (screenEl) {
+      screenEl.style.opacity = scrOp;
+    }
+
+    const pmEl = this.shadowRoot.getElementById("oled-pm");
+    if (pmEl) {
+      pmEl.textContent = pmText;
+    }
+
+    const tempEl = this.shadowRoot.getElementById("oled-temp");
+    if (tempEl) {
+      tempEl.textContent = tempText;
+    }
+
+    const humEl = this.shadowRoot.getElementById("oled-hum");
+    if (humEl) {
+      humEl.textContent = humText;
+    }
+
+    const modeIconEl = this.shadowRoot.getElementById("oled-mode-icon");
+    if (modeIconEl) {
+      modeIconEl.innerHTML = modeIcon;
+    }
+
+    const buttonsEl = this.shadowRoot.getElementById("oled-buttons");
+    if (buttonsEl) {
+      buttonsEl.style.opacity = btnOp;
+    }
+
+    const airflowKey = `${isOn ? "1" : "0"}:${airSpeed}:${density}:${airflowStyle}`;
+    if (this._lastAirflowKey !== airflowKey) {
+      this._lastAirflowKey = airflowKey;
+      const airflowLayer = this.shadowRoot.getElementById("airflow-layer");
+      if (airflowLayer) {
+        airflowLayer.innerHTML = airflowSvg;
+      }
     }
   }
 }
