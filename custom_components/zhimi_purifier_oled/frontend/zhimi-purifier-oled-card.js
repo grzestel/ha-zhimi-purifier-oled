@@ -421,37 +421,67 @@ class ZhimiPurifierOledCard extends HTMLElement {
           --mdc-icon-size: calc(21px * var(--card-scale, 1));
         }
         @keyframes airIntake {
-          0% { stroke-dashoffset: 54; opacity: 0; }
-          20% { opacity: 0.95; }
-          80% { opacity: 0.95; }
-          100% { stroke-dashoffset: 0; opacity: 0; }
+          0% { stroke-dashoffset: 54; opacity: 0.15; }
+          15% { opacity: 0.95; }
+          85% { opacity: 0.95; }
+          100% { stroke-dashoffset: 0; opacity: 0.15; }
         }
         @keyframes airInternal {
-          0% { stroke-dashoffset: 80; opacity: 0; }
-          30% { opacity: 0.45; }
-          70% { opacity: 0.45; }
-          100% { stroke-dashoffset: 0; opacity: 0; }
+          0% { stroke-dashoffset: 80; opacity: 0.15; }
+          25% { opacity: 0.65; }
+          75% { opacity: 0.65; }
+          100% { stroke-dashoffset: 0; opacity: 0.15; }
         }
         @keyframes airExhaust {
-          0% { transform: translateY(2px); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translateY(-22px); opacity: 0; }
+          0% { transform: translate3d(0px, 4px, 0); opacity: 0.15; }
+          20% { opacity: 0.95; }
+          85% { opacity: 0.85; }
+          100% { transform: translate3d(0px, -20px, 0); opacity: 0; }
         }
         @keyframes dustLeft {
-          0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translate(34px, 14px) scale(1); opacity: 0; }
+          0% { transform: translate3d(0px, 0px, 0) scale(0.65); opacity: 0.2; }
+          25% { opacity: 0.95; }
+          100% { transform: translate3d(34px, 14px, 0) scale(1); opacity: 0; }
         }
         @keyframes dustRight {
-          0% { transform: translate(0px, 0px) scale(0.6); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translate(-34px, 14px) scale(1); opacity: 0; }
+          0% { transform: translate3d(0px, 0px, 0) scale(0.65); opacity: 0.2; }
+          25% { opacity: 0.95; }
+          100% { transform: translate3d(-34px, 14px, 0) scale(1); opacity: 0; }
         }
-        .air-in { stroke-dasharray: 18 36; animation: airIntake var(--air-speed, 2.0s) linear infinite; }
-        .air-up { stroke-dasharray: 24 56; animation: airInternal var(--air-speed, 2.0s) linear infinite; }
-        .air-out { animation: airExhaust var(--air-speed, 2.0s) ease-out infinite; }
-        .dust-l { animation: dustLeft var(--air-speed, 2.0s) ease-in infinite; }
-        .dust-r { animation: dustRight var(--air-speed, 2.0s) ease-in infinite; }
+        .air-in {
+          stroke-dasharray: 18 36;
+          stroke-dashoffset: 54;
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: airIntake var(--air-speed, 2.0s) linear infinite;
+          will-change: stroke-dashoffset, opacity;
+        }
+        .air-up {
+          stroke-dasharray: 24 56;
+          stroke-dashoffset: 80;
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: airInternal var(--air-speed, 2.0s) linear infinite;
+          will-change: stroke-dashoffset, opacity;
+        }
+        .air-out {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: airExhaust var(--air-speed, 2.0s) ease-out infinite;
+          will-change: transform, opacity;
+        }
+        .dust-l {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: dustLeft var(--air-speed, 2.0s) ease-in infinite;
+          will-change: transform, opacity;
+        }
+        .dust-r {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: dustRight var(--air-speed, 2.0s) ease-in infinite;
+          will-change: transform, opacity;
+        }
       </style>
       <div class="wrapper">
         <div id="purifier"></div>
@@ -666,7 +696,7 @@ class ZhimiPurifierOledCard extends HTMLElement {
 
     const purifierEl = this.shadowRoot.getElementById("purifier");
     if (purifierEl) {
-      purifierEl.innerHTML = `<svg viewBox="0 0 240 480" style="width:100%;height:auto;display:block;overflow:hidden"><defs><linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2f3f5"/><stop offset="50%" stop-color="#fff"/><stop offset="100%" stop-color="#e5e7eb"/></linearGradient><linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d1d5db"/><stop offset="100%" stop-color="#f3f4f6"/></linearGradient><pattern id="perf" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#9ca3af" opacity="0.65"/><circle cx="8" cy="8" r="1.4" fill="#9ca3af" opacity="0.65"/></pattern><filter id="ringBloom" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.2" result="blur1"/><feGaussianBlur stdDeviation="7" result="blur2"/><feMerge><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="34" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="182" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="20" y="20" width="200" height="440" rx="22" fill="url(#bodyGrad)" stroke="#d1d5db" stroke-width="2"/><path d="M 38 20 L 202 20 C 212 20 218 25 218 32 L 22 32 C 22 25 28 20 38 20 Z" fill="url(#topGrad)"/><line x1="45" y1="25" x2="195" y2="25" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/><g id="oled-dial"><circle cx="120" cy="115" r="50" fill="none" stroke="${barColor}" stroke-width="3.6" filter="${isOn && !lightOff ? "url(#ringBloom)" : "none"}" style="opacity:${ringOp};filter:${ringGlow};transition:stroke .35s, opacity .3s, filter .35s"/><circle cx="120" cy="115" r="46" fill="#1f2428" stroke="#e5e7eb" stroke-width="3"/><g style="opacity:${scrOp};transition:opacity .3s"><text x="120" y="115" font-family="sans-serif" font-size="22" font-weight="300" fill="#fff" text-anchor="middle" letter-spacing="1">${pmText}</text><g font-family="sans-serif" font-size="7.5" fill="#d1d5db"><text x="113" y="135" text-anchor="end">${tempText}</text><text x="130" y="135" text-anchor="end">${humText}</text><g transform="translate(132,129)" stroke="#d1d5db" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M 0 2 Q 3.5 -1 7 2"/><path d="M 1.5 3.8 Q 3.5 2 5.5 3.8"/><circle cx="3.5" cy="5.5" r="0.6" fill="#d1d5db" stroke="none"/></g><g transform="translate(142,128.5)">${modeIcon}</g></g></g><g style="opacity:${btnOp};transition:opacity .3s"><circle cx="88" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="88" cy="118" r="3" fill="none" stroke="#d1d5db" stroke-width="1"/><line x1="88" y1="112" x2="88" y2="113.5" stroke="#d1d5db" stroke-width="0.9"/><line x1="88" y1="122.5" x2="88" y2="124" stroke="#d1d5db" stroke-width="0.9"/><line x1="82" y1="118" x2="83.5" y2="118" stroke="#d1d5db" stroke-width="0.9"/><line x1="92.5" y1="118" x2="94" y2="118" stroke="#d1d5db" stroke-width="0.9"/><circle cx="152" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="152" cy="118" r="4.5" fill="none" stroke="#d1d5db" stroke-width="0.9"/></g></g><g transform="translate(113,172)" fill="#9ca3af"><path d="M 0 0 H 8 V 7 H 6 V 2 H 4.5 V 7 H 2.5 V 2 H 2 V 7 H 0 Z"/><rect x="10" y="0" width="2" height="7"/></g><rect x="34" y="215" width="172" height="220" rx="8" fill="url(#perf)"/>${airflowSvg}</svg>`;
+      purifierEl.innerHTML = `<svg viewBox="-16 -28 272 512" style="width:100%;height:auto;display:block;overflow:visible"><defs><linearGradient id="bodyGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f2f3f5"/><stop offset="50%" stop-color="#fff"/><stop offset="100%" stop-color="#e5e7eb"/></linearGradient><linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d1d5db"/><stop offset="100%" stop-color="#f3f4f6"/></linearGradient><pattern id="perf" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#9ca3af" opacity="0.65"/><circle cx="8" cy="8" r="1.4" fill="#9ca3af" opacity="0.65"/></pattern><filter id="ringBloom" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.2" result="blur1"/><feGaussianBlur stdDeviation="7" result="blur2"/><feMerge><feMergeNode in="blur2"/><feMergeNode in="blur1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="34" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="182" y="458" width="24" height="10" rx="4" fill="#4b5563"/><rect x="20" y="20" width="200" height="440" rx="22" fill="url(#bodyGrad)" stroke="#d1d5db" stroke-width="2"/><path d="M 38 20 L 202 20 C 212 20 218 25 218 32 L 22 32 C 22 25 28 20 38 20 Z" fill="url(#topGrad)"/><line x1="45" y1="25" x2="195" y2="25" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/><g id="oled-dial"><circle cx="120" cy="115" r="50" fill="none" stroke="${barColor}" stroke-width="3.6" filter="${isOn && !lightOff ? "url(#ringBloom)" : "none"}" style="opacity:${ringOp};filter:${ringGlow};transition:stroke .35s, opacity .3s, filter .35s"/><circle cx="120" cy="115" r="46" fill="#1f2428" stroke="#e5e7eb" stroke-width="3"/><g style="opacity:${scrOp};transition:opacity .3s"><text x="120" y="115" font-family="sans-serif" font-size="22" font-weight="300" fill="#fff" text-anchor="middle" letter-spacing="1">${pmText}</text><g font-family="sans-serif" font-size="7.5" fill="#d1d5db"><text x="113" y="135" text-anchor="end">${tempText}</text><text x="130" y="135" text-anchor="end">${humText}</text><g transform="translate(132,129)" stroke="#d1d5db" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M 0 2 Q 3.5 -1 7 2"/><path d="M 1.5 3.8 Q 3.5 2 5.5 3.8"/><circle cx="3.5" cy="5.5" r="0.6" fill="#d1d5db" stroke="none"/></g><g transform="translate(142,128.5)">${modeIcon}</g></g></g><g style="opacity:${btnOp};transition:opacity .3s"><circle cx="88" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="88" cy="118" r="3" fill="none" stroke="#d1d5db" stroke-width="1"/><line x1="88" y1="112" x2="88" y2="113.5" stroke="#d1d5db" stroke-width="0.9"/><line x1="88" y1="122.5" x2="88" y2="124" stroke="#d1d5db" stroke-width="0.9"/><line x1="82" y1="118" x2="83.5" y2="118" stroke="#d1d5db" stroke-width="0.9"/><line x1="92.5" y1="118" x2="94" y2="118" stroke="#d1d5db" stroke-width="0.9"/><circle cx="152" cy="118" r="8" fill="none" stroke="#9ca3af" stroke-width="0.8"/><circle cx="152" cy="118" r="4.5" fill="none" stroke="#d1d5db" stroke-width="0.9"/></g></g><g transform="translate(113,172)" fill="#9ca3af"><path d="M 0 0 H 8 V 7 H 6 V 2 H 4.5 V 7 H 2.5 V 2 H 2 V 7 H 0 Z"/><rect x="10" y="0" width="2" height="7"/></g><rect x="34" y="215" width="172" height="220" rx="8" fill="url(#perf)"/>${airflowSvg}</svg>`;
     }
   }
 }
